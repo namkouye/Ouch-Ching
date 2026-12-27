@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ouch-Ching</title>
+<meta name="theme-color" content="#14161a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ouch-Ching">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#14161a;--card:#1e2127;--line:#323742;--txt:#f2f3f5;--mut:#9aa1ad;--acc:#ffb400}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,-apple-system,sans-serif}
+main{max-width:480px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px 40px}
+h1{font-size:24px;margin:0 0 14px;display:flex;align-items:center;gap:10px}h1 svg{margin-right:0}h1 span{color:var(--acc);margin-left:-10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+label,.lab{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
+.card>label:first-child,.card>.lab:first-child{margin-top:0}
+input,select{width:100%;font:inherit;font-size:17px;padding:11px;border-radius:10px;border:1px solid var(--line);background:#14161a;color:var(--txt)}
+.seg{display:flex;gap:6px}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:#14161a;color:var(--txt);border-radius:10px;padding:11px;cursor:pointer;flex:1}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#14161a}
+.row{display:flex;gap:10px}.row>div{flex:1;min-width:0}
+.line{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-variant-numeric:tabular-nums}
+.line.sub{border-top:1px solid var(--line);font-weight:600;margin-top:4px;padding-top:10px}
+.line.tot{border-top:2px solid var(--acc);font-size:22px;font-weight:700;margin-top:6px;padding-top:10px}
+.mut{color:var(--mut);font-size:13px}.err{color:#ff7a6b}
+.big{font-size:clamp(38px,13vw,54px);font-weight:800;color:var(--acc);text-align:center;font-variant-numeric:tabular-nums}
+.center{text-align:center}
+.chk{display:flex;gap:8px;align-items:center}.chk input{width:auto}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1><svg viewBox="60 55 410 395" width="40" height="40" aria-hidden="true"><g fill="#ffb400"><rect x="150" y="70" width="150" height="70" rx="10"/><rect x="205" y="135" width="40" height="45"/>
+<path d="M120 175h272l28 165H92z"/><rect x="72" y="350" width="368" height="90" rx="14"/></g>
+<rect x="170" y="88" width="110" height="34" rx="5" fill="#14161a"/><text x="225" y="114" font-family="sans-serif" font-size="28" font-weight="700" fill="#ffb400" text-anchor="middle">$$$</text>
+<g fill="#14161a"><circle cx="170" cy="220" r="17"/><circle cx="227" cy="220" r="17"/><circle cx="284" cy="220" r="17"/><circle cx="341" cy="220" r="17"/><circle cx="170" cy="278" r="17"/><circle cx="227" cy="278" r="17"/><circle cx="284" cy="278" r="17"/><circle cx="341" cy="278" r="17"/><rect x="206" y="384" width="100" height="18" rx="9"/></g>
+<path d="M392 215h40v-55" fill="none" stroke="#ffb400" stroke-width="16"/><circle cx="432" cy="150" r="22" fill="#ffb400"/></svg>Ouch-<span>Ching</span></h1>
+
+<div class="seg" style="margin-bottom:12px">
+  <button id="tabCalc" aria-pressed="true">Calculator</button>
+  <button id="tabLive" aria-pressed="false">Live counter</button>
+</div>
+
+<div class="card">
+  <div class="lab">Union</div>
+  <div class="seg" id="union">
+    <button data-v="ubcp">UBCP</button>
+    <button data-v="actra">ACTRA</button>
+  </div>
+  <div class="lab">Lunch</div>
+  <div class="seg" id="lunch">
+    <button data-v="30">30 min</button>
+    <button data-v="60">1 hr</button>
+  </div>
+  <label class="chk" id="paidWrap"><input type="checkbox" id="paid30"> 30 min lunch is paid (ACTRA rule)</label>
+  <div id="adjWrap"><label for="adj">Stunt adjustment ($)</label>
+  <input id="adj" inputmode="decimal" placeholder="0"></div>
+  <label for="prep">Prepayment</label>
+  <select id="prep">
+    <option value="0">None</option><option value="50">50%</option><option value="70">70%</option>
+    <option value="110">110%</option><option value="135">135%</option>
+  </select>
+</div>
+
+<section id="calc">
+  <div class="card">
+    <label for="date">Work date</label>
+    <input type="date" id="date">
+    <div class="row">
+      <div><label for="start">Start (HH.MM)</label><input id="start" inputmode="decimal" placeholder="07.00"></div>
+      <div><label for="end">End (HH.MM)</label><input id="end" inputmode="decimal" placeholder="26.30"></div>
+    </div>
+    <div class="mut" style="margin-top:8px">Past midnight, keep counting: 26.30 = 2:30 AM the next day.</div>
+  </div>
+  <div class="card" id="result" aria-live="polite"></div>
+</section>
+
+<section id="live" hidden>
+  <div class="card">
+    <div class="row">
+      <div><label for="lstart">Start (HH.MM)</label><input id="lstart" inputmode="decimal" placeholder="07.00"></div>
+      <div><label for="llunch">Lunch at (HH.MM)</label><input id="llunch" inputmode="decimal" placeholder="start + 6 h"></div>
+    </div>
+    <div class="seg" style="margin-top:12px">
+      <button id="go">Start</button><button id="stop">Reset</button>
+    </div>
+    <div class="err" id="lerr"></div>
+  </div>
+  <div class="card" id="liveOut"></div>
+</section>
+
+<div class="mut" id="rates"></div>
+<p class="mut">Gross estimate, before taxes and deductions. Not included: meal penalties, short turnaround, 6th and 7th day, vacation pay and contributions. <span id="ver"></span></p>
+</main>
+
+<script>
+// [effective date, daily, hourly, x1.5, x2]
+const VERSION="1.2.0";
+const RATES={
+ ubcp:[["2025-03-30",917.69,114.71,172.07,229.42],["2026-03-29",954.40,119.30,178.95,238.60],["2027-04-04",987.80,123.48,185.22,246.96]],
+ actra:[["2027-01-01",1006.75,125.50,189.00,251.00]]
+};
+const $=id=>document.getElementById(id);
+const money=n=>n.toLocaleString("en-CA",{style:"currency",currency:"CAD"});
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const store={get(){try{return JSON.parse(localStorage.getItem("stuntpay"))||{}}catch(e){return{}}},
+             set(v){try{localStorage.setItem("stuntpay",JSON.stringify(v))}catch(e){}}};
+const S=Object.assign({tab:"calc",union:"ubcp",lunch:60,paid30:true,adj:"",prep:0,start:"",end:"",lstart:"",llunch:"",liveAt:null,lunchAt:null},store.get());
+S.date=iso(new Date());
+
+// "26.30", "26:30", "26h30", "7" -> minutes
+function parseTime(s,max){
+  const m=String(s).trim().match(/^(\d{1,2})(?:\s*[.:,h]\s*(\d{0,2}))?$/i);
+  if(!m)return null;
+  const h=+m[1], min=+(m[2]||"").padEnd(2,"0");
+  return (h>max||min>59)?null:h*60+min;
+}
+const rateFor=(union,date)=>[...RATES[union]].reverse().find(r=>date>=r[0])||RATES[union][0];
+const lunchIsPaid=()=>S.union==="actra"&&S.lunch===30&&S.paid30;
+const adjValue=()=>Math.max(0,parseFloat(String(S.adj).replace(/[\s$]/g,"").replace(",","."))||0);
+
+function pay(hours,date,adj=adjValue()){
+  const [,daily,,r15,r2]=rateFor(S.union,date);
+  const h1=Math.min(Math.max(hours-8,0),4), h2=Math.max(hours-12,0);
+  const ot1=h1*r15, ot2=h2*r2;
+  const sub=daily+ot1+ot2+adj, prep=sub*S.prep/100;
+  return{daily,r15,r2,h1,h2,ot1,ot2,adj,sub,prep,total:sub+prep};
+}
+// Paid in tenths of an hour (6 min), rounded up
+const tenths=min=>Math.ceil(min/6-1e-9)/10;
+const hm=min=>`${Math.floor(min/60)} h ${pad(Math.floor(min%60))}`;
+const num=n=>n.toLocaleString("en-CA",{minimumFractionDigits:1,maximumFractionDigits:1});
+const line=(a,b,c="")=>`<div class="line ${c}"><span>${a}</span><span>${b}</span></div>`;
+function breakdown(p){
+  return line("Base day (8 h)",money(p.daily))
+    +line(`OT ×1.5: ${num(p.h1)} h × ${money(p.r15)}`,money(p.ot1))
+    +line(`OT ×2: ${num(p.h2)} h × ${money(p.r2)}`,money(p.ot2))
+    +line("Stunt adjustment",money(p.adj))
+    +line("Subtotal",money(p.sub),"sub")
+    +line(`Prepayment (${S.prep}%)`,money(p.prep))
+    +line("Total",money(p.total),"tot");
+}
+
+function renderCalc(){
+  const out=$("result");
+  if(!S.start||!S.end){out.innerHTML='<div class="mut">Enter a start and end time.</div>';return}
+  const a=parseTime(S.start,23), b=parseTime(S.end,47);
+  if(a===null||b===null){out.innerHTML='<div class="err">Invalid time. Example: start 07.00, end 26.30.</div>';return}
+  if(b<=a){out.innerHTML='<div class="err">End must be after start. Past midnight, add 24 (2 AM = 26.00).</div>';return}
+  const span=b-a, off=(!lunchIsPaid()&&span>S.lunch)?S.lunch:0, worked=span-off;
+  out.innerHTML=line("Hours worked",hm(worked))
+    +`<div class="mut">${off?`Unpaid ${off} min lunch deducted`:"Lunch included in hours"} · paid: ${num(tenths(worked))} h</div>`
+    +breakdown(pay(tenths(worked),S.date));
+}
+
+function renderLive(){
+  const out=$("liveOut");
+  if(!S.liveAt){out.innerHTML='<div class="mut center">Enter your start time and press Start.</div>';return}
+  const now=Date.now(), date=iso(new Date(S.liveAt));
+  if(now<S.liveAt){out.innerHTML=`<div class="mut center">Your day starts in ${hm((S.liveAt-now)/60000)}.</div>`;return}
+  let off=0, onLunch=false;
+  if(!lunchIsPaid()&&S.lunchAt&&now>S.lunchAt){
+    const since=(now-S.lunchAt)/60000;
+    off=Math.min(since,S.lunch); onLunch=since<S.lunch;
+  }
+  const worked=Math.max((now-S.liveAt)/60000-off,0), h=worked/60;
+  // The stunt adjustment is unknown in advance, so the live counter leaves it out
+  const p=pay(h,date,0), prog=h<8?p.daily*h/8:p.sub, factor=1+S.prep/100;
+  const tier=h<8?"Day rate":h<12?"Time and a half (×1.5)":"Double time (×2)";
+  const next=h<8?`×1.5 in ${hm(480-worked)}`:h<12?`×2 in ${hm(720-worked)}`:"";
+  const hourly=(h<8?p.daily/8:h<12?p.r15:p.r2)*factor;
+  out.innerHTML=`<div class="mut center">Earned so far, prepayment included</div>
+    <div class="big">${money(prog*factor)}</div>
+    <div class="center">${onLunch?"⏸ Lunch break":tier}</div>
+    <div class="mut center">${next}</div>`
+    +(onLunch?'<div class="center mut">Paused during unpaid lunch</div>'
+      :`<div class="center" style="margin:10px 0;font-weight:600">$1 every ${(3600/hourly).toFixed(1)} sec<br>${money(hourly)} every hour</div>`)
+    +line("Time worked",hm(worked)+` ${pad(Math.floor(worked*60%60))} s`)
+    +line("Before prepayment",money(prog))
+    +line("If you wrapped now",money(pay(tenths(worked),date,0).total),"sub")
+    +'<div class="mut">Stunt adjustment not included. The 8 h day is guaranteed; the big number spreads it over the first 8 hours.</div>';
+}
+
+// Turns an HH.MM time into a real moment relative to now
+function toStamp(min){
+  const d=new Date(); d.setHours(0,min,0,0);
+  if(d.getTime()-Date.now()>6*3600e3)d.setDate(d.getDate()-1);
+  return d.getTime();
+}
+function setLunchFromField(){
+  if(!S.liveAt)return true;
+  const a=parseTime(S.lstart,23);
+  if(!S.llunch){S.lunchAt=S.liveAt+6*3600e3;return true}
+  let l=parseTime(S.llunch,47);
+  if(l===null||a===null){return false}
+  if(l<a)l+=1440;
+  S.lunchAt=S.liveAt+(l-a)*60000;return true;
+}
+
+function render(){
+  for(const g of ["union","lunch"])for(const b of $(g).children)b.setAttribute("aria-pressed",String(b.dataset.v==String(S[g])));
+  $("paidWrap").hidden=!(S.union==="actra"&&S.lunch===30);
+  const calc=S.tab==="calc";
+  $("adjWrap").hidden=!calc;$("calc").hidden=!calc;$("live").hidden=calc;
+  $("tabCalc").setAttribute("aria-pressed",String(calc));$("tabLive").setAttribute("aria-pressed",String(!calc));
+  const d=calc?S.date:iso(new Date(S.liveAt||Date.now())), r=rateFor(S.union,d);
+  $("rates").textContent=`Rates used (effective ${r[0]}): ${money(r[1])} / day, ${money(r[3])} at ×1.5, ${money(r[4])} at ×2.`;
+  renderCalc();renderLive();
+  store.set(S);
+}
+
+for(const g of ["union","lunch"])$(g).onclick=e=>{const v=e.target.dataset.v;if(v){S[g]=g==="lunch"?+v:v;render()}};
+$("tabCalc").onclick=()=>{S.tab="calc";render()};
+$("tabLive").onclick=()=>{S.tab="live";render()};
+for(const id of ["date","start","end","adj","lstart","llunch"]){
+  $(id).value=S[id];
+  $(id).oninput=()=>{S[id]=$(id).value;if(id==="llunch")setLunchFromField();render()};
+}
+$("prep").value=S.prep;$("prep").onchange=()=>{S.prep=+$("prep").value;render()};
+$("paid30").checked=S.paid30;$("paid30").onchange=()=>{S.paid30=$("paid30").checked;render()};
+$("go").onclick=()=>{
+  const a=parseTime(S.lstart,23);
+  if(a===null){$("lerr").textContent="Enter a start time between 00.00 and 23.59.";return}
+  S.liveAt=toStamp(a);
+  $("lerr").textContent=setLunchFromField()?"":"Invalid lunch time.";
+  render();
+};
+$("stop").onclick=()=>{S.liveAt=S.lunchAt=null;S.lstart=S.llunch=$("lstart").value=$("llunch").value="";$("lerr").textContent="";render()};
+
+$("ver").textContent="v"+VERSION;
+setInterval(()=>{if(S.tab==="live")renderLive()},1000);
+render();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
